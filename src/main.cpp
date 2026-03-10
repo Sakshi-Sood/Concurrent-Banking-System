@@ -10,7 +10,8 @@ void print_menu() {
     std::cout << "4. Check Balance\n";
     std::cout << "5. Display All Accounts\n";
     std::cout << "6. Transfer Between Accounts\n";
-    std::cout << "7. Exit\n";
+    std::cout << "7. View Transaction History\n";
+    std::cout << "8. Exit\n";
     std::cout << "Enter your choice: ";
 }
 
@@ -28,7 +29,7 @@ int main() {
             continue;
         }
 
-        if (choice == 7) {
+        if (choice == 8) {
             std::cout << "Exiting...\n";
             // Destructor of myBank saves the database one last time automatically
             break;
@@ -83,7 +84,7 @@ int main() {
                 std::cin >> id;
                 double bal = myBank.get_balance(id);
                 if (bal >= 0) {
-                    std::cout << "Current Balance: " << bal << "\n";
+                    std::cout << "Current Balance: $" << bal << "\n";
                 } else {
                     std::cout << "Account not found.\n";
                 }
@@ -107,6 +108,13 @@ int main() {
                 } else {
                     std::cout << "Transfer failed (insufficient balance or accounts not found).\n";
                 }
+                break;
+            }
+            case 7: {
+                int id;
+                std::cout << "Enter Account ID: ";
+                std::cin >> id;
+                myBank.display_transaction_history(id);
                 break;
             }
             default:

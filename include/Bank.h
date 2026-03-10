@@ -28,6 +28,7 @@ public:
 
     double get_balance(int id) const;
     void display_all_accounts() const;
+    void display_transaction_history(int id) const;
 };
 
 #endif
