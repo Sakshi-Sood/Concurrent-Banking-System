@@ -2,11 +2,25 @@
 #include <iostream>
 #include <chrono>
 #include <ctime>
+#include <sstream>
+#include <iomanip>
+#include <cstdint>
 
-Account::Account(int acc_num, const std::string& name, double bal)
+Account::Account(int acc_num, const std::string& name, const std::string& pin, double bal)
     : account_number(acc_num),
       account_holder_name(name),
+      pin_code(pin),
       balance(bal) {}
+
+bool Account::authenticate(const std::string& input_pin) const {
+    std::lock_guard<std::mutex> lock(mtx);
+    return pin_code == input_pin;
+}
+
+std::string Account::get_pin() const {
+    std::lock_guard<std::mutex> lock(mtx);
+    return pin_code;
+}
 
 std::string Account::get_current_time() const {
     auto now = std::chrono::system_clock::now();

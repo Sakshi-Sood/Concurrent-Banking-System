@@ -12,6 +12,7 @@ private:
     std::unordered_map<int, std::shared_ptr<Account>> accounts;
     mutable std::mutex bank_mtx;
     std::string db_filename;
+    int next_account_number;
 
     void save_database();
     void load_database();
@@ -20,7 +21,8 @@ public:
     Bank(const std::string& filename = "bank_database.txt");
     ~Bank();
 
-    void create_account(int id, const std::string& name, double balance);
+    int create_account(const std::string& name, const std::string& pin, double balance);
+    bool authenticate_user(int id, const std::string& pin) const;
 
     bool deposit(int id, double amount);
     bool withdraw(int id, double amount);
