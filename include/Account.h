@@ -4,6 +4,7 @@
 #include <string>
 #include <mutex>
 #include <vector>
+#include <ostream>
 
 struct Transaction {
     std::string type;
@@ -25,15 +26,18 @@ private:
 public:
     Account(int acc_num, const std::string& name, const std::string& pin, double bal);
 
+    static bool is_valid_pin(const std::string& pin);
+
     void deposit(double amount, const std::string& tx_type = "Deposit");
     bool withdraw(double amount, const std::string& tx_type = "Withdrawal");
+    bool transfer_to(Account& receiver, double amount);
     void add_transaction_history(const std::string& type, double amount, const std::string& timestamp);
     bool authenticate(const std::string& input_pin) const;
     
     double get_balance() const;
     int get_account_number() const;
     std::string get_account_holder_name() const;
-    std::string get_pin() const;
+    void serialize(std::ostream& out) const;
     void display_account_info() const;
     void display_transactions() const;
     std::vector<Transaction> get_transactions() const;

@@ -12,14 +12,32 @@ Account::Account(int acc_num, const std::string& name, const std::string& pin, d
       pin_code(pin),
       balance(bal) {}
 
+bool Account::is_valid_pin(const std::string& pin) {
+    if (pin.length() != 4) return false;
+    for (char c : pin) {
+        if (!std::isdigit(c)) return false;
+    }
+    return true;
+}
+
 bool Account::authenticate(const std::string& input_pin) const {
     std::lock_guard<std::mutex> lock(mtx);
     return pin_code == input_pin;
 }
 
-std::string Account::get_pin() const {
+void Account::serialize(std::ostream& out) const {
     std::lock_guard<std::mutex> lock(mtx);
-    return pin_code;
+    out << "ACC," << account_number << ","
+        << account_holder_name << ","
+        << pin_code << ","
+        << balance << "\n";
+             
+    for (const auto& txn : transactions) {
+        out << "TXN," << account_number << ","
+            << txn.type << ","
+            << txn.amount << ","
+            << txn.timestamp << "\n";
+    }
 }
 
 std::string Account::get_current_time() const {
@@ -51,6 +69,29 @@ bool Account::withdraw(double amount, const std::string& tx_type) {
     return true;
 }
 
+bool Account::transfer_to(Account& receiver, double amount) {
+    if (this == &receiver) return false;
+    if (amount <= 0) return false;
+
+    // Securely lock both mutexes simultaneously to completely prevent deadlocks 
+    // Adopt the mutexes into lock guards to ensure they are properly released when the function exits
+    std::lock(mtx, receiver.mtx);
+    std::lock_guard<std::mutex> lock1(mtx, std::adopt_lock);
+    std::lock_guard<std::mutex> lock2(receiver.mtx, std::adopt_lock);
+
+    if (balance < amount) 
+        return false;
+
+    balance -= amount;
+    receiver.balance += amount;
+
+    std::string timestamp = get_current_time();
+    transactions.push_back({"Transfer Out to ID " + std::to_string(receiver.account_number), amount, timestamp});
+    receiver.transactions.push_back({"Transfer In from ID " + std::to_string(account_number), amount, timestamp});
+
+    return true;
+}
+
 void Account::add_transaction_history(const std::string& type, double amount, const std::string& timestamp) {
     std::lock_guard<std::mutex> lock(mtx);
     transactions.push_back({type, amount, timestamp});
@@ -73,7 +114,7 @@ void Account::display_account_info() const {
     std::lock_guard<std::mutex> lock(mtx);
     std::cout << "Account Number: " << account_number << "\n";
     std::cout << "Account Holder Name: " << account_holder_name << "\n";
-    std::cout << "Balance: Rs." << balance << "\n";
+    std::cout << "Balance: $" << std::fixed << std::setprecision(2) << balance << "\n";
 }
 
 void Account::display_transactions() const {

@@ -29,7 +29,6 @@ public:
     bool transfer(int from_id, int to_id, double amount);
 
     double get_balance(int id) const;
-    void display_all_accounts() const;
     void display_transaction_history(int id) const;
 };
 

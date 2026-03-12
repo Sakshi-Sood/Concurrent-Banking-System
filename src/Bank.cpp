@@ -72,18 +72,7 @@ void Bank::save_database() {
     }
 
     for (const auto& pair : accounts) {
-        std::shared_ptr<Account> acc = pair.second;
-        file << "ACC," << acc->get_account_number() << ","
-             << acc->get_account_holder_name() << ","
-             << acc->get_pin() << ","
-             << acc->get_balance() << "\n";
-             
-        for (const auto& txn : acc->get_transactions()) {
-            file << "TXN," << acc->get_account_number() << ","
-                 << txn.type << ","
-                 << txn.amount << ","
-                 << txn.timestamp << "\n";
-        }
+        pair.second->serialize(file);
     }
 }
 
@@ -103,7 +92,7 @@ bool Bank::authenticate_user(int id, const std::string& pin) const {
     {
         std::lock_guard<std::mutex> lock(bank_mtx);
         auto it = accounts.find(id);
-        if(it == accounts.end()) return false; // Account doesn't exist
+        if(it == accounts.end()) return false; 
         acc = it->second;
     }
     return acc->authenticate(pin);
@@ -153,8 +142,7 @@ bool Bank::transfer(int from_id, int to_id, double amount) {
         acc_to = it2->second;
     }
 
-    if (acc_from->withdraw(amount, "Transfer Out to ID " + std::to_string(to_id))) {
-        acc_to->deposit(amount, "Transfer In from ID " + std::to_string(from_id));
+    if (acc_from->transfer_to(*acc_to, amount)) {
         save_database();
         return true;
     }
@@ -170,15 +158,6 @@ double Bank::get_balance(int id) const {
         acc = it->second;
     }
     return acc->get_balance();
-}
-
-void Bank::display_all_accounts() const {
-    std::lock_guard<std::mutex> lock(bank_mtx);
-    std::cout << "--- All Bank Accounts ---\n";
-    for(const auto& pair : accounts) {
-        pair.second->display_account_info();
-        std::cout << "-------------------------\n";
-    }
 }
 
 void Bank::display_transaction_history(int id) const {
